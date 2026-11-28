@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const dns = require('dns');
 
 const connectDB = async () => {
   const uri = process.env.MONGODB_URI;
@@ -8,6 +9,8 @@ const connectDB = async () => {
   }
 
   try {
+    dns.setServers(['8.8.8.8', '8.8.4.4']);
+
     const conn = await mongoose.connect(uri);
     console.log(`MongoDB Connected: ${conn.connection.host}`);
     return conn;

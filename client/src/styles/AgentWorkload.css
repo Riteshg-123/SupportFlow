@@ -1,0 +1,109 @@
+
+.workload-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.workload-container > h1 {
+  margin: 0 0 8px;
+  color: #1e293b;
+  font-size: 30px;
+}
+
+.workload-subtitle {
+  margin: 0 0 28px;
+  color: #64748b;
+}
+
+.workload-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.workload-card {
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.workload-card span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.workload-card h2 {
+  margin: 12px 0 0;
+  color: #2563eb;
+  font-size: 32px;
+}
+
+.workload-table-section {
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.workload-table-section > h2 {
+  margin: 0 0 20px;
+  color: #1e293b;
+  font-size: 20px;
+}
+
+.workload-table-wrapper {
+  overflow-x: auto;
+}
+
+.workload-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.workload-table th,
+.workload-table td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.workload-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 13px;
+}
+
+.workload-table td {
+  color: #334155;
+  font-size: 14px;
+}
+
+.workload-table td:first-child small {
+  display: block;
+  margin-top: 5px;
+  color: #64748b;
+}
+
+.workload-error {
+  color: #b91c1c;
+}
+
+@media (max-width: 600px) {
+  .workload-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .workload-container {
+    padding: 12px;
+  }
+
+  .workload-table-section {
+    padding: 14px;
+  }
+}

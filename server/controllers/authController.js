@@ -14,7 +14,7 @@ const generateToken = (id) => {
 // Register
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
 
     const existingUser = await User.findOne({
       email: email.toLowerCase()
@@ -30,8 +30,7 @@ const registerUser = async (req, res) => {
     const user = await User.create({
       name,
       email,
-      password,
-      role
+      password
     });
 
     const token = generateToken(user._id);

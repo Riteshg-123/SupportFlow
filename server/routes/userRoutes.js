@@ -11,8 +11,8 @@ const {
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 router.route('/')
-  .post(createUser)
-  .get(getAllUsers);
+  .post(protect, authorize('admin'), createUser)
+  .get(protect, authorize('admin'), getAllUsers);
 
 router.route('/:id')
   .get(getUserById)

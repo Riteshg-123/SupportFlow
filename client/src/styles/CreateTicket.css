@@ -1,0 +1,112 @@
+.create-ticket-container {
+  background: white;
+  padding: 35px;
+  border-radius: 12px;
+  max-width: 900px;
+  width: 95%;
+  margin: 20px auto;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+}
+
+.create-ticket-container h1 {
+  margin-bottom: 25px;
+}
+
+.create-ticket-container input,
+.create-ticket-container textarea,
+.create-ticket-container select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  margin-top: 5px;
+}
+
+.create-ticket-container button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.create-ticket-container button:hover {
+  background: #1d4ed8;
+}
+
+
+.attachment-section {
+  margin-top: 15px;
+}
+
+.attachment-section p {
+  font-size: 13px;
+  color: #666;
+  margin: 8px 0;
+}
+
+.attachment-section input[type="file"] {
+  width: 100%;
+  padding: 12px;
+  border: 1px dashed #aaa;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.attachment-preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.attachment-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.attachment-thumbnail {
+  width: 55px;
+  height: 55px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.attachment-pdf-icon {
+  width: 55px;
+  height: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-weight: bold;
+  border-radius: 6px;
+}
+
+.attachment-file-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.attachment-file-info small {
+  color: #777;
+}
+
+.remove-attachment-btn {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: none;
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}

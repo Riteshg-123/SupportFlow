@@ -1,19 +1,20 @@
 const mongoose = require('mongoose');
 const Comment = require('../models/Comment');
 const Ticket = require('../models/Ticket');
-const User = require('../models/User');
+const TicketActivity = require('../models/TicketActivity');
+
 
 // @desc    Add comment to a ticket
 // @route   POST /api/comments
-// @access  Public
+// @access  Protected - Customer, Agent, Admin
 const addComment = async (req, res) => {
   try {
-    const { ticket, user, message } = req.body;
+    const { ticket, message } = req.body;
 
-    if (!ticket || !user || !message) {
+    if (!ticket || !message || !message.trim()) {
       return res.status(400).json({
         status: 'fail',
-        message: 'Please provide ticket, user, and message'
+        message: 'Please provide ticket and message'
       });
     }
 
@@ -24,14 +25,8 @@ const addComment = async (req, res) => {
       });
     }
 
-    if (!mongoose.Types.ObjectId.isValid(user)) {
-      return res.status(400).json({
-        status: 'fail',
-        message: 'Invalid user ID format'
-      });
-    }
-
     const ticketExists = await Ticket.findById(ticket);
+
     if (!ticketExists) {
       return res.status(404).json({
         status: 'fail',
@@ -39,27 +34,59 @@ const addComment = async (req, res) => {
       });
     }
 
-    const userExists = await User.findById(user);
-    if (!userExists) {
-      return res.status(404).json({
+    // Customer can comment only on their own ticket
+    if (
+      req.user.role === 'customer' &&
+      ticketExists.createdBy.toString() !== req.user._id.toString()
+    ) {
+      return res.status(403).json({
         status: 'fail',
-        message: 'User not found'
+        message: 'You can only comment on your own tickets'
+      });
+    }
+
+    // Agent can comment only on tickets assigned to them
+    if (
+      req.user.role === 'agent' &&
+      (!ticketExists.assignedTo ||
+        ticketExists.assignedTo.toString() !== req.user._id.toString())
+    ) {
+      return res.status(403).json({
+        status: 'fail',
+        message: 'You can only comment on tickets assigned to you'
       });
     }
 
     const newComment = await Comment.create({
       ticket,
-      user,
-      message
+      user: req.user._id,
+      message: message.trim()
     });
+
+    // Record comment activity
+    try {
+      await TicketActivity.create({
+        ticket: ticketExists._id,
+        action: 'comment_added',
+        description: 'Added a comment',
+        performedBy: req.user._id,
+        metadata: {
+          commentId: newComment._id
+        }
+      });
+    } catch (activityError) {
+      console.error('Comment activity error:', activityError);
+    }
 
     const populatedComment = await Comment.findById(newComment._id)
       .populate('user', 'name email role');
 
     return res.status(201).json({
       status: 'success',
+      message: 'Comment added successfully',
       data: { comment: populatedComment }
     });
+
   } catch (error) {
     if (error.name === 'ValidationError') {
       return res.status(400).json({
@@ -67,6 +94,9 @@ const addComment = async (req, res) => {
         message: error.message
       });
     }
+
+    console.error('Add comment error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'Server error while adding comment',
@@ -75,9 +105,11 @@ const addComment = async (req, res) => {
   }
 };
 
+
+
 // @desc    Get comments for a ticket
 // @route   GET /api/comments/ticket/:ticketId
-// @access  Public
+// @access  Protected
 const getCommentsByTicket = async (req, res) => {
   try {
     const { ticketId } = req.params;
@@ -90,10 +122,34 @@ const getCommentsByTicket = async (req, res) => {
     }
 
     const ticketExists = await Ticket.findById(ticketId);
+
     if (!ticketExists) {
       return res.status(404).json({
         status: 'fail',
         message: 'Ticket not found'
+      });
+    }
+
+    // Customer can view comments only on their own ticket
+    if (
+      req.user.role === 'customer' &&
+      ticketExists.createdBy.toString() !== req.user._id.toString()
+    ) {
+      return res.status(403).json({
+        status: 'fail',
+        message: 'You can only view comments on your own tickets'
+      });
+    }
+
+    // Agent can view comments only on tickets assigned to them
+    if (
+      req.user.role === 'agent' &&
+      (!ticketExists.assignedTo ||
+        ticketExists.assignedTo.toString() !== req.user._id.toString())
+    ) {
+      return res.status(403).json({
+        status: 'fail',
+        message: 'You can only view comments on tickets assigned to you'
       });
     }
 
@@ -115,9 +171,10 @@ const getCommentsByTicket = async (req, res) => {
   }
 };
 
+
 // @desc    Delete a comment
 // @route   DELETE /api/comments/:id
-// @access  Public
+// @access  Admin
 const deleteComment = async (req, res) => {
   try {
     const { id } = req.params;
@@ -129,7 +186,7 @@ const deleteComment = async (req, res) => {
       });
     }
 
-    const comment = await Comment.findByIdAndDelete(id);
+    const comment = await Comment.findById(id);
 
     if (!comment) {
       return res.status(404).json({
@@ -137,6 +194,8 @@ const deleteComment = async (req, res) => {
         message: 'Comment not found'
       });
     }
+
+    await Comment.findByIdAndDelete(id);
 
     return res.status(200).json({
       status: 'success',
@@ -150,6 +209,7 @@ const deleteComment = async (req, res) => {
     });
   }
 };
+
 
 module.exports = {
   addComment,

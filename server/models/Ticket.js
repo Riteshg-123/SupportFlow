@@ -26,7 +26,7 @@ const ticketSchema = new mongoose.Schema(
     priority: {
       type: String,
       enum: {
-        values: ['low', 'medium', 'high', 'urgent'],
+        values: ['low', 'medium', 'high'],
         message: '{VALUE} is not a valid priority'
       },
       default: 'medium',
@@ -50,8 +50,50 @@ const ticketSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
       index: true
-    }
+    },
+
+    // SLA tracking fields
+    slaDueDate: {
+      type: Date,
+      default: null
+    },
+    slaStatus: {
+      type: String,
+      enum: ['on_track', 'at_risk', 'overdue', 'completed'],
+      default: 'on_track'
+    },
+    resolvedAt: {
+      type: Date,
+      default: null
+    },
+
+    attachments: [
+      {
+        url: {
+          type: String,
+          required: true
+        },
+        publicId: {
+          type: String,
+          default: null
+        },
+        fileName: {
+          type: String,
+          required: true
+        },
+        fileType: {
+          type: String,
+          required: true
+        },
+        fileSize: {
+          type: Number,
+          required: true
+        }
+      }
+    ]
+
   },
+
   {
     timestamps: true
   }
