@@ -9,7 +9,9 @@ const connectDB = async () => {
   }
 
   try {
-    dns.setServers(['8.8.8.8', '8.8.4.4']);
+    if (process.platform === 'win32') {
+      dns.setServers(['8.8.8.8', '8.8.4.4']);
+    }
 
     const conn = await mongoose.connect(uri);
     console.log(`MongoDB Connected: ${conn.connection.host}`);

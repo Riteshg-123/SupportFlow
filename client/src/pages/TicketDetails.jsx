@@ -4,6 +4,7 @@ import axios from "axios";
 import Sidebar from "../components/Sidebar";
 import "../styles/TicketDetails.css";
 import { toast } from "react-toastify";
+import API from "../services/api";
 
 function TicketDetails() {
   const { id } = useParams();
@@ -226,13 +227,11 @@ function TicketDetails() {
   }
 };
 
-
 const getAttachmentBlob = async (attachment) => {
   const token = localStorage.getItem("token");
-  const filename = attachment.url.split("/").pop();
 
   const response = await axios.get(
-    `http://localhost:5000/api/tickets/${id}/attachments/${encodeURIComponent(filename)}`,
+    `${API.defaults.baseURL}/tickets/${id}/attachments/${attachment._id}`,
     {
       headers: {
         Authorization: `Bearer ${token}`

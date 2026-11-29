@@ -1,8 +1,6 @@
 const dotenv = require('dotenv');
 dotenv.config();
 
-const dns = require('dns');
-dns.setServers(['8.8.8.8']);
 
 const app = require('./app');
 const connectDB = require('./config/db');

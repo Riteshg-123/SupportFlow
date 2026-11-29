@@ -47,7 +47,7 @@ router.get(
 );
 
 router.get(
-  "/:id/attachments/:filename",
+  "/:id/attachments/:attachmentId",
   protect,
   authorize("customer", "agent", "admin"),
   downloadTicketAttachment

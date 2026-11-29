@@ -1,32 +1,7 @@
 
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
-
-const uploadDirectory = path.join(__dirname, "../uploads");
-
-// Create uploads folder if it doesn't exist
-if (!fs.existsSync(uploadDirectory)) {
-  fs.mkdirSync(uploadDirectory, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDirectory);
-  },
-
-  filename: (req, file, cb) => {
-    const extension = path.extname(file.originalname).toLowerCase();
-
-    const uniqueName =
-      Date.now() +
-      "-" +
-      Math.round(Math.random() * 1e9) +
-      extension;
-
-    cb(null, uniqueName);
-  }
-});
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const cloudinary = require("../config/cloudinary");
 
 const allowedMimeTypes = [
   "image/jpeg",
@@ -35,13 +10,27 @@ const allowedMimeTypes = [
   "application/pdf"
 ];
 
+const storage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: "supportflow/ticket-attachments",
+    resource_type: (req, file) =>
+      file.mimetype === "application/pdf" ? "raw" : "image",
+    allowed_formats: ["jpg", "jpeg", "png", "webp", "pdf"],
+    public_id: (req, file) => {
+      const uniqueName =
+        Date.now() + "-" + Math.round(Math.random() * 1e9);
+
+      return uniqueName;
+    }
+  }
+});
+
 const fileFilter = (req, file, cb) => {
   if (allowedMimeTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(
-      new Error("Only JPG, PNG, WEBP and PDF files are allowed.")
-    );
+    cb(new Error("Only JPG, PNG, WEBP and PDF files are allowed."));
   }
 };
 

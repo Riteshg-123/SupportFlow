@@ -3,8 +3,8 @@ const Ticket = require('../models/Ticket');
 const User = require('../models/User');
 const Comment = require('../models/Comment');
 const TicketActivity = require('../models/TicketActivity');
-const fs = require('fs');
 const path = require('path');
+const cloudinary = require('../config/cloudinary');
 
 // SLA resolution time based on ticket priority
 const SLA_HOURS = {
@@ -41,8 +41,8 @@ const createTicket = async (req, res) => {
 
     // Convert uploaded files into attachment metadata
     const attachments = (req.files || []).map((file) => ({
-      url: `/api/tickets/attachments/${file.filename}`,
-      publicId: null,
+      url: file.path,
+      publicId: file.filename,
       fileName: file.originalname,
       fileType: file.mimetype,
       fileSize: file.size
@@ -87,18 +87,23 @@ const createTicket = async (req, res) => {
 
   } catch (error) {
 
-    // Remove uploaded files if ticket creation fails
+    // Remove uploaded files from Cloudinary if ticket creation fails
     if (req.files && req.files.length > 0) {
-      req.files.forEach((file) => {
-        fs.unlink(
-          path.join(__dirname, '../uploads', file.filename),
-          (unlinkError) => {
-            if (unlinkError) {
-              console.error('File cleanup error:', unlinkError.message);
-            }
+      await Promise.all(
+        req.files.map(async (file) => {
+          try {
+            const resourceType = file.path.includes('/raw/upload/')
+              ? 'raw'
+              : 'image';
+
+            await cloudinary.uploader.destroy(file.filename, {
+              resource_type: resourceType
+            });
+          } catch (cleanupError) {
+            console.error('Cloudinary cleanup error:', cleanupError.message);
           }
-        );
-      });
+        })
+      );
     }
 
     if (error.name === 'ValidationError') {
@@ -472,9 +477,6 @@ const updateTicket = async (req, res) => {
 };
 
 
-// @desc    Delete ticket
-// @route   DELETE /api/tickets/:id
-// @access  Public
 const deleteTicket = async (req, res) => {
   try {
     const { id } = req.params;
@@ -486,7 +488,7 @@ const deleteTicket = async (req, res) => {
       });
     }
 
-    const ticket = await Ticket.findByIdAndDelete(id);
+    const ticket = await Ticket.findById(id);
 
     if (!ticket) {
       return res.status(404).json({
@@ -495,14 +497,45 @@ const deleteTicket = async (req, res) => {
       });
     }
 
+    // Delete associated attachments from Cloudinary
+    const cleanupResults = await Promise.allSettled(
+      ticket.attachments
+        .filter((attachment) => attachment.publicId)
+        .map((attachment) => {
+          const resourceType = attachment.url.includes('/raw/upload/')
+            ? 'raw'
+            : 'image';
+
+          return cloudinary.uploader.destroy(
+            attachment.publicId,
+            { resource_type: resourceType }
+          );
+        })
+    );
+
+    cleanupResults.forEach((result) => {
+      if (result.status === 'rejected') {
+        console.error(
+          'Cloudinary attachment deletion error:',
+          result.reason.message
+        );
+      }
+    });
+
+    // Delete ticket
+    await Ticket.findByIdAndDelete(id);
+
     // Delete associated comments
     await Comment.deleteMany({ ticket: id });
 
     return res.status(200).json({
       status: 'success',
-      message: 'Ticket and associated comments deleted successfully'
+      message: 'Ticket, attachments and associated comments deleted successfully'
     });
+
   } catch (error) {
+    console.error('Delete ticket error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'Server error while deleting ticket',
@@ -510,6 +543,7 @@ const deleteTicket = async (req, res) => {
     });
   }
 };
+
 
 // @desc    Get ticket summary statistics
 // @route   GET /api/tickets/stats
@@ -682,80 +716,82 @@ const getAgentWorkload = async (req, res) => {
   }
 };
 
+const downloadTicketAttachment = async (req, res) => {
+  try {
+    const { id, attachmentId } = req.params;
 
-  const downloadTicketAttachment = async (req, res) => {
-    try {
-      const { id, filename } = req.params;
+    const ticket = await Ticket.findById(id);
 
-      const ticket = await Ticket.findById(id);
-
-      if (!ticket) {
-        return res.status(404).json({
-          status: "fail",
-          message: "Ticket not found"
-        });
-      }
-
-      // Check whether the logged-in user can access this ticket
-      const userId = req.user._id.toString();
-
-      const isAdmin = req.user.role === "admin";
-      const isOwner = ticket.createdBy.toString() === userId;
-      const isAssignedAgent =
-        ticket.assignedTo?.toString() === userId;
-
-      if (!isAdmin && !isOwner && !isAssignedAgent) {
-        return res.status(403).json({
-          status: "fail",
-          message: "You are not authorized to access this attachment"
-        });
-      }
-
-      // Match the requested filename against this ticket's attachments
-      const safeFilename = path.basename(filename);
-
-      const attachment = ticket.attachments.find((file) => {
-        return path.basename(file.url) === safeFilename;
-      });
-
-      if (!attachment) {
-        return res.status(404).json({
-          status: "fail",
-          message: "Attachment not found"
-        });
-      }
-
-      const uploadDirectory = path.resolve(__dirname, "../uploads");
-
-      const filePath = path.resolve(uploadDirectory, safeFilename);
-
-      if (!filePath.startsWith(uploadDirectory + path.sep)) {
-        return res.status(400).json({
-          status: "fail",
-          message: "Invalid attachment path"
-        });
-      }
-
-      return res.download(filePath, attachment.fileName, (error) => {
-        if (error && !res.headersSent) {
-          console.error("Attachment download error:", error);
-
-          res.status(404).json({
-            status: "fail",
-            message: "Unable to download attachment"
-          });
-        }
-      });
-
-    } catch (error) {
-      console.error("Download attachment error:", error);
-
-      return res.status(500).json({
-        status: "error",
-        message: "Server error while downloading attachment"
+    if (!ticket) {
+      return res.status(404).json({
+        status: "fail",
+        message: "Ticket not found"
       });
     }
-  };
+
+    // Check user authorization
+    const userId = req.user._id.toString();
+
+    const isAdmin = req.user.role === "admin";
+    const isOwner = ticket.createdBy.toString() === userId;
+    const isAssignedAgent =
+      ticket.assignedTo?.toString() === userId;
+
+    if (!isAdmin && !isOwner && !isAssignedAgent) {
+      return res.status(403).json({
+        status: "fail",
+        message: "You are not authorized to access this attachment"
+      });
+    }
+
+    // Find attachment using its MongoDB subdocument ID
+    const attachment = ticket.attachments.id(attachmentId);
+
+    if (!attachment) {
+      return res.status(404).json({
+        status: "fail",
+        message: "Attachment not found"
+      });
+    }
+
+    // Redirect to Cloudinary for uploaded cloud files
+    if (attachment.url.startsWith("https://")) {
+      return res.redirect(attachment.url);
+    }
+
+    // Support older locally stored attachments
+    const safeFilename = path.basename(attachment.url);
+    const uploadDirectory = path.resolve(__dirname, "../uploads");
+    const filePath = path.resolve(uploadDirectory, safeFilename);
+
+    if (!filePath.startsWith(uploadDirectory + path.sep)) {
+      return res.status(400).json({
+        status: "fail",
+        message: "Invalid attachment path"
+      });
+    }
+
+    return res.download(filePath, attachment.fileName, (error) => {
+      if (error && !res.headersSent) {
+        console.error("Attachment download error:", error);
+
+        res.status(404).json({
+          status: "fail",
+          message: "Unable to download attachment"
+        });
+      }
+    });
+
+  } catch (error) {
+    console.error("Download attachment error:", error);
+
+    return res.status(500).json({
+      status: "error",
+      message: "Server error while downloading attachment"
+    });
+  }
+};
+
 
 
     // @desc    Get activity history for a ticket
