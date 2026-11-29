@@ -1,9 +1,9 @@
 
 import { useEffect, useRef, useState } from "react";
-import axios from "axios";
 import Sidebar from "../components/Sidebar";
 import "../styles/CreateTicket.css";
 import { toast } from "react-toastify";
+import API from "../services/api";
 
 function CreateTicket() {
   const [title, setTitle] = useState("");
@@ -104,8 +104,8 @@ function CreateTicket() {
         formData.append("attachments", item.file);
       });
 
-      const response = await axios.post(
-        "http://localhost:5000/api/tickets",
+      const response = await API.post(
+        "/tickets",
         formData,
         {
           headers: {

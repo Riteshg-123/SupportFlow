@@ -1,8 +1,8 @@
 
 import { useEffect, useState } from "react";
-import axios from "axios";
 import Sidebar from "../components/Sidebar";
 import "../styles/AgentWorkload.css";
+import API from "../services/api";
 
 function AgentWorkload() {
   const [workload, setWorkload] = useState([]);
@@ -14,8 +14,8 @@ function AgentWorkload() {
       try {
         const token = localStorage.getItem("token");
 
-        const response = await axios.get(
-          "http://localhost:5000/api/tickets/workload",
+        const response = await API.get(
+          "/tickets/workload",
           {
             headers: {
               Authorization: `Bearer ${token}`,

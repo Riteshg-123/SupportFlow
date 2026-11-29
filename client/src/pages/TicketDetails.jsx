@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import axios from "axios";
 import Sidebar from "../components/Sidebar";
 import "../styles/TicketDetails.css";
 import { toast } from "react-toastify";
@@ -41,8 +40,8 @@ function TicketDetails() {
     try {
       const token = localStorage.getItem("token");
 
-      const response = await axios.get(
-        `http://localhost:5000/api/tickets/${id}`,
+      const response = await API.get(
+        `/tickets/${id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -66,8 +65,8 @@ function TicketDetails() {
   try {
     const token = localStorage.getItem("token");
 
-    const response = await axios.get(
-      `http://localhost:5000/api/comments/ticket/${id}`,
+    const response = await API.get(
+      `/comments/ticket/${id}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -85,8 +84,8 @@ function TicketDetails() {
     try {
       const token = localStorage.getItem("token");
 
-      const response = await axios.get(
-        `http://localhost:5000/api/tickets/${id}/activities`,
+      const response = await 	API.get(
+        `/tickets/${id}/activities`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -106,8 +105,8 @@ function TicketDetails() {
     try {
       const token = localStorage.getItem("token");
 
-      const response = await axios.get(
-        "http://localhost:5000/api/users",
+      const response = await API.get(
+        "/users",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -134,8 +133,8 @@ function TicketDetails() {
   try {
     const token = localStorage.getItem("token");
 
-    await axios.patch(
-      `http://localhost:5000/api/tickets/${id}/assign`,
+    await API.patch(
+      `/tickets/${id}/assign`,
       {
         assignedTo: selectedAgent,
       },
@@ -166,8 +165,8 @@ function TicketDetails() {
   try {
     const token = localStorage.getItem("token");
 
-    await axios.put(
-      `http://localhost:5000/api/tickets/${id}`,
+    await API.put(
+      `/tickets/${id}`,
       {
         status,
       },
@@ -198,8 +197,8 @@ function TicketDetails() {
   try {
     const token = localStorage.getItem("token");
 
-    await axios.post(
-      "http://localhost:5000/api/comments",
+    await API.post(
+      "/comments",
       {
         ticket: id,
         message: newComment,
@@ -230,8 +229,8 @@ function TicketDetails() {
 const getAttachmentBlob = async (attachment) => {
   const token = localStorage.getItem("token");
 
-  const response = await axios.get(
-    `${API.defaults.baseURL}/tickets/${id}/attachments/${attachment._id}`,
+  const response = await API.get(
+  `/tickets/${id}/attachments/${attachment._id}`,
     {
       headers: {
         Authorization: `Bearer ${token}`

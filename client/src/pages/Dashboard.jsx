@@ -3,6 +3,7 @@ import "../styles/Dashboard.css";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import API from "../services/api";
 
 import {
   FaTicketAlt,
@@ -47,14 +48,11 @@ const fetchStats = async () => {
   try {
     const token = localStorage.getItem("token");
 
-    const response = await axios.get(
-      "http://localhost:5000/api/tickets/stats",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+    const response = await API.get("/tickets/stats", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
     const data = response.data.data;
 
@@ -64,7 +62,6 @@ const fetchStats = async () => {
       inProgress: data.byStatus.in_progress,
       resolved: data.byStatus.resolved,
       closed: data.byStatus.closed,
-
       onTrack: data.bySLA.onTrack,
       atRisk: data.bySLA.atRisk,
       overdue: data.bySLA.overdue,
@@ -79,20 +76,16 @@ const fetchRecentTickets = async () => {
   try {
     const token = localStorage.getItem("token");
 
-    const response = await axios.get(
-      "http://localhost:5000/api/tickets",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+    const response = await API.get("/tickets", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
     const tickets = response.data.data.tickets;
 
     setAllTickets(tickets);
 
-    // Latest 5 tickets
     const latestTickets = [...tickets]
       .sort(
         (a, b) =>

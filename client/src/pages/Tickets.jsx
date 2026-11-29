@@ -1,11 +1,11 @@
 
 import { useEffect, useState } from "react";
-import axios from "axios";
 import "../styles/Tickets.css";
 import { Link } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
+import API from "../services/api";
 
 function Tickets() {
   const [tickets, setTickets] = useState([]);
@@ -37,8 +37,8 @@ function Tickets() {
 
       const token = localStorage.getItem("token");
 
-      const response = await axios.get(
-        "http://localhost:5000/api/tickets",
+      const response = await API.get(
+        "/tickets",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -77,8 +77,8 @@ const handleDelete = async (ticketId) => {
   try {
     const token = localStorage.getItem("token");
 
-    await axios.delete(
-      `http://localhost:5000/api/tickets/${ticketId}`,
+    await API.delete(
+      `/tickets/${ticketId}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
